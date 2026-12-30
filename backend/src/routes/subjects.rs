@@ -21,7 +21,12 @@ use crate::{
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_subjects).post(create_subject))
-        .route("/:id", get(get_subject_detail).put(update_subject).delete(delete_subject))
+        .route(
+            "/:id",
+            get(get_subject_detail)
+                .put(update_subject)
+                .delete(delete_subject),
+        )
 }
 
 async fn list_subjects(
@@ -82,7 +87,10 @@ async fn get_subject_detail(
     .await
     .map_err(|e| {
         tracing::error!("Error cargando fechas de materia: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al cargar fechas de la materia".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al cargar fechas de la materia".to_string(),
+        )
     })?;
 
     // Tareas de esta materia
@@ -104,7 +112,10 @@ async fn get_subject_detail(
     .await
     .map_err(|e| {
         tracing::error!("Error cargando tareas de materia: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al cargar tareas de la materia".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al cargar tareas de la materia".to_string(),
+        )
     })?;
 
     // Links de esta materia
@@ -135,7 +146,10 @@ async fn create_subject(
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
     let name = payload.name.trim();
     if name.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "El nombre de la materia no puede estar vacío".to_string()));
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "El nombre de la materia no puede estar vacío".to_string(),
+        ));
     }
     crate::routes::validate_max_len("nombre", name, 150)?;
 
@@ -158,9 +172,15 @@ async fn create_subject(
     .await
     .map_err(|e| {
         tracing::error!("Error creando materia: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al crear materia".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al crear materia".to_string(),
+        )
     })?
-    .ok_or((StatusCode::CONFLICT, "Ya existe una materia con ese nombre".to_string()))?;
+    .ok_or((
+        StatusCode::CONFLICT,
+        "Ya existe una materia con ese nombre".to_string(),
+    ))?;
 
     Ok((StatusCode::CREATED, Json(subject)))
 }
@@ -191,7 +211,10 @@ async fn update_subject(
     .await
     .map_err(|e| {
         tracing::error!("Error al actualizar materia: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al actualizar materia".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al actualizar materia".to_string(),
+        )
     })?
     .ok_or((StatusCode::NOT_FOUND, "Materia no encontrada".to_string()))?;
 
@@ -203,17 +226,18 @@ async fn delete_subject(
     Path(id): Path<Uuid>,
     State(state): State<AppState>,
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
-    let result = sqlx::query(
-        "DELETE FROM subjects WHERE id = $1 AND user_id = $2",
-    )
-    .bind(id)
-    .bind(user.id)
-    .execute(&state.db)
-    .await
-    .map_err(|e| {
-        tracing::error!("Error al eliminar materia: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al eliminar materia".to_string())
-    })?;
+    let result = sqlx::query("DELETE FROM subjects WHERE id = $1 AND user_id = $2")
+        .bind(id)
+        .bind(user.id)
+        .execute(&state.db)
+        .await
+        .map_err(|e| {
+            tracing::error!("Error al eliminar materia: {:?}", e);
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Error al eliminar materia".to_string(),
+            )
+        })?;
 
     if result.rows_affected() == 0 {
         return Err((StatusCode::NOT_FOUND, "Materia no encontrada".to_string()));

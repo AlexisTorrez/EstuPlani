@@ -101,7 +101,10 @@ pub async fn verify_google_credentials(
 
     // 2. Flujo tradicional con ID Token (JWT)
     if let Some(id_token) = &payload.id_token {
-        let url = format!("https://oauth2.googleapis.com/tokeninfo?id_token={}", id_token);
+        let url = format!(
+            "https://oauth2.googleapis.com/tokeninfo?id_token={}",
+            id_token
+        );
         let response = client
             .get(&url)
             .send()

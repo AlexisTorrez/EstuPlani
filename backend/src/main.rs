@@ -4,7 +4,6 @@ mod models;
 mod routes;
 mod state;
 
-use std::net::SocketAddr;
 use axum::{
     extract::{DefaultBodyLimit, Request},
     http::{header::HeaderValue, Method},
@@ -15,6 +14,7 @@ use axum::{
 };
 use serde_json::json;
 use sqlx::postgres::PgPoolOptions;
+use std::net::SocketAddr;
 use tower_http::cors::{Any, CorsLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -39,10 +39,7 @@ async fn set_security_headers(req: Request, next: Next) -> Response {
         "X-Content-Type-Options",
         HeaderValue::from_static("nosniff"),
     );
-    headers.insert(
-        "X-Frame-Options",
-        HeaderValue::from_static("DENY"),
-    );
+    headers.insert("X-Frame-Options", HeaderValue::from_static("DENY"));
     headers.insert(
         "Referrer-Policy",
         HeaderValue::from_static("strict-origin-when-cross-origin"),
@@ -57,13 +54,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Iniciar sistema de logs
     tracing_subscriber::registry()
-        .with(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
+        .with(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        )
         .with(tracing_subscriber::fmt::layer())
         .init();
 
     let config = Config::from_env();
 
-    tracing::info!("Conectando a PostgreSQL en: {}", mask_database_url(&config.database_url));
+    tracing::info!(
+        "Conectando a PostgreSQL en: {}",
+        mask_database_url(&config.database_url)
+    );
 
     // Pool de conexiones asíncrono de alto rendimiento
     let db = PgPoolOptions::new()
@@ -115,9 +117,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Rutas de la API
     let api_routes = Router::new()
-        .route("/health", get(|| async {
-            Json(json!({ "status": "ok", "service": "EstuPlani API (Rust Axum)" }))
-        }))
+        .route(
+            "/health",
+            get(|| async {
+                Json(json!({ "status": "ok", "service": "EstuPlani API (Rust Axum)" }))
+            }),
+        )
         .nest("/auth", routes::auth::router())
         .nest("/subjects", routes::subjects::router())
         .nest("/dates", routes::dates::router())

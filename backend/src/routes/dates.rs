@@ -72,7 +72,10 @@ async fn list_dates(
     }
     .map_err(|e| {
         tracing::error!("Error listando fechas: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al obtener fechas importantes".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al obtener fechas importantes".to_string(),
+        )
     })?;
 
     Ok(Json(dates))
@@ -103,9 +106,15 @@ async fn get_date(
     .await
     .map_err(|e| {
         tracing::error!("Error al buscar fecha: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error de base de datos".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error de base de datos".to_string(),
+        )
     })?
-    .ok_or((StatusCode::NOT_FOUND, "Fecha importante no encontrada".to_string()))?;
+    .ok_or((
+        StatusCode::NOT_FOUND,
+        "Fecha importante no encontrada".to_string(),
+    ))?;
 
     Ok(Json(date))
 }
@@ -117,7 +126,10 @@ async fn create_date(
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
     let title = payload.title.trim();
     if title.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "El título no puede estar vacío".to_string()));
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "El título no puede estar vacío".to_string(),
+        ));
     }
     crate::routes::validate_max_len("título", title, 255)?;
 
@@ -155,7 +167,10 @@ async fn create_date(
     .await
     .map_err(|e| {
         tracing::error!("Error al insertar fecha: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al guardar fecha importante".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al guardar fecha importante".to_string(),
+        )
     })?;
 
     Ok((StatusCode::CREATED, Json(inserted)))
@@ -222,7 +237,10 @@ async fn update_date(
     .await
     .map_err(|e| {
         tracing::error!("Error al actualizar fecha: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al actualizar fecha".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al actualizar fecha".to_string(),
+        )
     })?;
 
     Ok(Json(updated))
@@ -240,7 +258,10 @@ async fn delete_date(
         .await
         .map_err(|e| {
             tracing::error!("Error al eliminar fecha: {:?}", e);
-            (StatusCode::INTERNAL_SERVER_ERROR, "Error al eliminar fecha".to_string())
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Error al eliminar fecha".to_string(),
+            )
         })?;
 
     if res.rows_affected() == 0 {

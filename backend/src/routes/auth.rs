@@ -1,10 +1,3 @@
-use axum::{
-    extract::State,
-    http::StatusCode,
-    response::IntoResponse,
-    routing::{get, post},
-    Json, Router,
-};
 use crate::{
     auth::{
         google::{verify_google_credentials, AuthResponse, GoogleAuthRequest},
@@ -13,6 +6,13 @@ use crate::{
     },
     models::user::User,
     state::AppState,
+};
+use axum::{
+    extract::State,
+    http::StatusCode,
+    response::IntoResponse,
+    routing::{get, post},
+    Json, Router,
 };
 
 pub fn router() -> Router<AppState> {
@@ -52,11 +52,18 @@ async fn google_login(
     .await
     .map_err(|e| {
         tracing::error!("Error guardando usuario de Google: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al registrar usuario".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al registrar usuario".to_string(),
+        )
     })?;
 
-    let token = create_jwt(&user.id, &user.email, &state.config.jwt_secret)
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Error al generar token de sesión".to_string()))?;
+    let token = create_jwt(&user.id, &user.email, &state.config.jwt_secret).map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al generar token de sesión".to_string(),
+        )
+    })?;
 
     Ok(Json(AuthResponse { token, user }))
 }

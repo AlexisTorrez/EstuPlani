@@ -21,8 +21,8 @@ pub fn router() -> Router<AppState> {
 
 fn is_valid_http_url(url: &str) -> bool {
     let lower = url.to_lowercase();
-    (lower.starts_with("http://") || lower.starts_with("https://")) 
-        && !lower.contains("javascript:") 
+    (lower.starts_with("http://") || lower.starts_with("https://"))
+        && !lower.contains("javascript:")
         && !lower.contains("data:")
         && !lower.contains("vbscript:")
 }
@@ -36,7 +36,10 @@ async fn create_link(
     let url = payload.url.trim();
 
     if title.is_empty() || url.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "Título y URL son obligatorios".to_string()));
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "Título y URL son obligatorios".to_string(),
+        ));
     }
     crate::routes::validate_max_len("título", title, 255)?;
 
@@ -65,7 +68,10 @@ async fn create_link(
     .await
     .map_err(|e| {
         tracing::error!("Error al guardar enlace: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al crear enlace".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al crear enlace".to_string(),
+        )
     })?;
 
     Ok((StatusCode::CREATED, Json(link)))
@@ -105,7 +111,10 @@ async fn update_link(
     .await
     .map_err(|e| {
         tracing::error!("Error al actualizar enlace: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al actualizar enlace".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al actualizar enlace".to_string(),
+        )
     })?
     .ok_or((StatusCode::NOT_FOUND, "Enlace no encontrado".to_string()))?;
 
@@ -124,7 +133,10 @@ async fn delete_link(
         .await
         .map_err(|e| {
             tracing::error!("Error al eliminar enlace: {:?}", e);
-            (StatusCode::INTERNAL_SERVER_ERROR, "Error al eliminar enlace".to_string())
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Error al eliminar enlace".to_string(),
+            )
         })?;
 
     if res.rows_affected() == 0 {
@@ -140,7 +152,9 @@ mod tests {
 
     #[test]
     fn accepts_http_and_https_urls() {
-        assert!(is_valid_http_url("https://drive.google.com/drive/folders/123"));
+        assert!(is_valid_http_url(
+            "https://drive.google.com/drive/folders/123"
+        ));
         assert!(is_valid_http_url("http://campus.fi.uba.ar/curso"));
         assert!(is_valid_http_url("HTTPS://EXAMPLE.COM/path"));
     }
@@ -148,9 +162,13 @@ mod tests {
     #[test]
     fn rejects_dangerous_or_relative_urls() {
         assert!(!is_valid_http_url("javascript:alert(1)"));
-        assert!(!is_valid_http_url("data:text/html,<script>alert(1)</script>"));
+        assert!(!is_valid_http_url(
+            "data:text/html,<script>alert(1)</script>"
+        ));
         assert!(!is_valid_http_url("vbscript:msgbox(1)"));
-        assert!(!is_valid_http_url("https://example.com/?q=javascript:alert(1)"));
+        assert!(!is_valid_http_url(
+            "https://example.com/?q=javascript:alert(1)"
+        ));
         assert!(!is_valid_http_url("/relative/path"));
         assert!(!is_valid_http_url(""));
     }

@@ -5,11 +5,7 @@ use axum::{
 };
 use uuid::Uuid;
 
-use crate::{
-    auth::jwt::verify_jwt,
-    models::user::User,
-    state::AppState,
-};
+use crate::{auth::jwt::verify_jwt, models::user::User, state::AppState};
 
 pub struct AuthUser(pub User);
 

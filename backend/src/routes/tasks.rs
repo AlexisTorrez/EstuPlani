@@ -53,7 +53,10 @@ async fn list_tasks(
     .await
     .map_err(|e| {
         tracing::error!("Error al listar tareas: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al listar tareas".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al listar tareas".to_string(),
+        )
     })?;
 
     Ok(Json(tasks))
@@ -81,7 +84,10 @@ async fn get_task(
     .await
     .map_err(|e| {
         tracing::error!("Error al buscar tarea: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error de base de datos".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error de base de datos".to_string(),
+        )
     })?
     .ok_or((StatusCode::NOT_FOUND, "Tarea no encontrada".to_string()))?;
 
@@ -95,7 +101,10 @@ async fn create_task(
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
     let title = payload.title.trim();
     if title.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "El título no puede estar vacío".to_string()));
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "El título no puede estar vacío".to_string(),
+        ));
     }
     crate::routes::validate_max_len("título", title, 255)?;
 
@@ -129,7 +138,10 @@ async fn create_task(
     .await
     .map_err(|e| {
         tracing::error!("Error al crear tarea: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al crear tarea".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al crear tarea".to_string(),
+        )
     })?;
 
     Ok((StatusCode::CREATED, Json(task)))
@@ -199,7 +211,10 @@ async fn update_task(
     .await
     .map_err(|e| {
         tracing::error!("Error al actualizar tarea: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al actualizar tarea".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al actualizar tarea".to_string(),
+        )
     })?;
 
     Ok(Json(updated))
@@ -234,7 +249,10 @@ async fn toggle_task(
     .await
     .map_err(|e| {
         tracing::error!("Error al alternar estado de tarea: {:?}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Error al actualizar estado".to_string())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Error al actualizar estado".to_string(),
+        )
     })?
     .ok_or((StatusCode::NOT_FOUND, "Tarea no encontrada".to_string()))?;
 
@@ -253,7 +271,10 @@ async fn delete_task(
         .await
         .map_err(|e| {
             tracing::error!("Error al eliminar tarea: {:?}", e);
-            (StatusCode::INTERNAL_SERVER_ERROR, "Error al eliminar tarea".to_string())
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Error al eliminar tarea".to_string(),
+            )
         })?;
 
     if res.rows_affected() == 0 {
