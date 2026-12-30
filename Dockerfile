@@ -18,15 +18,18 @@ RUN cargo build --release
 # ---------------------------------------------------
 FROM debian:bookworm-slim
 
-# Instalar certificados CA para llamadas HTTPS seguras (Google OAuth)
+# Instalar certificados CA y crear usuario no-root
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    useradd --system --no-create-home --shell /usr/sbin/nologin appuser
 
 WORKDIR /app
 
 # Copiar binario compilado desde el builder
 COPY --from=builder /usr/src/app/target/release/estuplani-backend /usr/local/bin/estuplani-backend
+
+USER appuser
 
 # Puerto por defecto
 EXPOSE 3001

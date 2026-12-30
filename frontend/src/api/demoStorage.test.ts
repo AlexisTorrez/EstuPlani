@@ -73,4 +73,42 @@ describe('demoStorage', () => {
     const allTasks = await demoStorage.getTasks();
     expect(allTasks.some((t) => t.id === task.id)).toBe(false);
   });
+
+  it('al eliminar una materia elimina sus enlaces y deja sus fechas/tareas sin categoría', async () => {
+    const subject = await demoStorage.createSubject('Física I', '#3b82f6');
+    const link = await demoStorage.createLink({
+      subject_id: subject.id,
+      title: 'Campus Física',
+      url: 'https://campus.ejemplo.edu/fisica',
+    });
+    const date = await demoStorage.createDate({
+      subject_id: subject.id,
+      title: 'Parcial Física',
+      description: 'Cinemática',
+      event_date: '2026-12-31',
+    });
+    const task = await demoStorage.createTask({
+      subject_id: subject.id,
+      title: 'TP Laboratorio',
+      description: '',
+      due_date: null,
+    });
+
+    await demoStorage.deleteSubject(subject.id);
+
+    const subjects = await demoStorage.getSubjects();
+    expect(subjects.some((s) => s.id === subject.id)).toBe(false);
+
+    const dates = await demoStorage.getDates();
+    const updatedDate = dates.find((d) => d.id === date.id);
+    expect(updatedDate?.subject_id).toBeNull();
+
+    const tasks = await demoStorage.getTasks();
+    const updatedTask = tasks.find((t) => t.id === task.id);
+    expect(updatedTask?.subject_id).toBeNull();
+
+    // El enlace pertenecía a la materia eliminada y debe haberse borrado en cascada
+    const remainingLinks = JSON.parse(localStorage.getItem('estuplani_demo_links') || '[]');
+    expect(remainingLinks.some((l: { id: string }) => l.id === link.id)).toBe(false);
+  });
 });

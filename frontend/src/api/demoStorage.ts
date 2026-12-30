@@ -310,11 +310,19 @@ export const demoStorage = {
     const subjects = load<Subject[]>(STORAGE_KEYS.SUBJECTS, []).filter((s) => s.id !== id);
     save(STORAGE_KEYS.SUBJECTS, subjects);
 
-    // Cascada: eliminar o desasociar
-    const dates = load<ImportantDate[]>(STORAGE_KEYS.DATES, []).filter((d) => d.subject_id !== id);
+    // Cascada: pasar fechas y tareas a "Sin Categoría" (ON DELETE SET NULL) y eliminar enlaces (ON DELETE CASCADE)
+    const dates = load<ImportantDate[]>(STORAGE_KEYS.DATES, []).map((d) =>
+      d.subject_id === id
+        ? { ...d, subject_id: null, subject_name: null, subject_color: null }
+        : d
+    );
     save(STORAGE_KEYS.DATES, dates);
 
-    const tasks = load<Task[]>(STORAGE_KEYS.TASKS, []).filter((t) => t.subject_id !== id);
+    const tasks = load<Task[]>(STORAGE_KEYS.TASKS, []).map((t) =>
+      t.subject_id === id
+        ? { ...t, subject_id: null, subject_name: null, subject_color: null }
+        : t
+    );
     save(STORAGE_KEYS.TASKS, tasks);
 
     const links = load<Link[]>(STORAGE_KEYS.LINKS, []).filter((l) => l.subject_id !== id);

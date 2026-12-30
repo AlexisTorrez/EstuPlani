@@ -80,11 +80,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Ejecución automática del esquema y migraciones al iniciar
     tracing::info!("Verificando y ejecutando esquema de base de datos...");
-    let init_sql = include_str!("../migrations/0001_init.sql");
-    sqlx::raw_sql(init_sql)
-        .execute(&db)
-        .await
-        .expect("Error al inicializar las tablas de la base de datos");
+    let migrations = [
+        include_str!("../migrations/0001_init.sql"),
+        include_str!("../migrations/0002_optimize_indexes.sql"),
+    ];
+    for migration_sql in migrations {
+        sqlx::raw_sql(migration_sql)
+            .execute(&db)
+            .await
+            .expect("Error al inicializar las tablas de la base de datos");
+    }
     tracing::info!("Esquema de base de datos listo y actualizado");
 
     let state = AppState::new(db, config.clone());

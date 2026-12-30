@@ -9,19 +9,10 @@ import { DateModal } from '../components/DateModal';
 import { TaskModal } from '../components/TaskModal';
 import { LinkModal } from '../components/LinkModal';
 import { ConfirmModal } from '../components/ConfirmModal';
-import {
-  BookOpen,
-  Calendar,
-  Check,
-  CheckCircle2,
-  Edit2,
-  ExternalLink,
-  FileText,
-  Link2,
-  List,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { SubjectSelectorBar } from '../components/SubjectSelectorBar';
+import { SubjectNotesPanel } from '../components/SubjectNotesPanel';
+import { SubjectLinksPanel } from '../components/SubjectLinksPanel';
+import { BookOpen, Calendar, CheckCircle2, Plus } from 'lucide-react';
 
 export const SubjectsPage: React.FC = () => {
   const { showToast } = useToast();
@@ -30,11 +21,6 @@ export const SubjectsPage: React.FC = () => {
   const [subjectDetail, setSubjectDetail] = useState<SubjectDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
-
-  // Notas de la materia
-  const [notesText, setNotesText] = useState<string>('');
-  const [notesSaveStatus, setNotesSaveStatus] = useState<'saved' | 'saving' | 'dirty' | null>(null);
-  const notesTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Modales
   const [isSubjectModalOpen, setIsSubjectModalOpen] = useState(false);
@@ -95,46 +81,9 @@ export const SubjectsPage: React.FC = () => {
     }
   }, [selectedSubjectId]);
 
-  // Sincronizar notas cuando cambia la materia seleccionada
-  useEffect(() => {
-    if (subjectDetail?.subject) {
-      setNotesText(subjectDetail.subject.notes || '');
-      setNotesSaveStatus('saved');
-    }
-  }, [subjectDetail?.subject?.id]);
-
-  const handleNotesChange = (newText: string) => {
-    setNotesText(newText);
-    setNotesSaveStatus('dirty');
-
-    if (notesTimeoutRef.current) {
-      clearTimeout(notesTimeoutRef.current);
-    }
-
-    notesTimeoutRef.current = setTimeout(async () => {
-      if (!selectedSubjectId) return;
-      try {
-        setNotesSaveStatus('saving');
-        await api.updateSubject(selectedSubjectId, undefined, undefined, newText);
-        setNotesSaveStatus('saved');
-        setSubjects((prev) =>
-          prev.map((s) => (s.id === selectedSubjectId ? { ...s, notes: newText } : s))
-        );
-      } catch (err) {
-        console.error('Error al guardar notas:', err);
-        showToast('No se pudieron guardar las notas', 'error');
-      }
-    }, 600);
-  };
-
-  const insertBullet = () => {
-    const bullet = '• ';
-    const updated = notesText
-      ? notesText.endsWith('\n')
-        ? `${notesText}${bullet}`
-        : `${notesText}\n${bullet}`
-      : bullet;
-    handleNotesChange(updated);
+  const handleSaveNotes = async (subjectId: string, notes: string) => {
+    await api.updateSubject(subjectId, undefined, undefined, notes);
+    setSubjects((prev) => prev.map((s) => (s.id === subjectId ? { ...s, notes } : s)));
   };
 
   // Handlers Materia
@@ -318,426 +267,168 @@ export const SubjectsPage: React.FC = () => {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Barra Horizontal de Selección de Materias */}
-          <div style={{ background: 'var(--bg-card)', padding: '12px 16px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em', marginBottom: '10px' }}>
-              SELECCIONAR MATERIA ({subjects.length}):
-            </div>
-            <div className="filter-bar" style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px', marginBottom: 0 }}>
-              {subjects.map((sub) => {
-                const isSelected = sub.id === selectedSubjectId;
-                return (
-                  <div
-                    key={sub.id}
-                    onClick={() => setSelectedSubjectId(sub.id)}
-                    style={{
-                      background: isSelected ? 'rgba(99, 102, 241, 0.16)' : 'rgba(255, 255, 255, 0.04)',
-                      border: `1.5px solid ${isSelected ? sub.color : 'var(--border-subtle)'}`,
-                      borderRadius: 'var(--radius-full)',
-                      padding: '6px 10px 6px 14px',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      whiteSpace: 'nowrap',
-                      transition: 'all 0.15s ease',
-                      boxShadow: isSelected ? `0 0 10px ${sub.color}35` : undefined,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: '9px',
-                        height: '9px',
-                        borderRadius: '50%',
-                        backgroundColor: sub.color,
-                        boxShadow: `0 0 6px ${sub.color}`,
-                        flexShrink: 0,
-                      }}
-                    />
-                    <span
-                      style={{
-                        fontWeight: isSelected ? 700 : 600,
-                        fontSize: '0.88rem',
-                        color: isSelected ? 'var(--text-main)' : 'var(--text-secondary)',
-                      }}
-                    >
-                      {sub.name}
-                    </span>
+          <SubjectSelectorBar
+            subjects={subjects}
+            selectedSubjectId={selectedSubjectId}
+            onSelect={setSelectedSubjectId}
+            onEdit={(sub) => {
+              setEditingSubject(sub);
+              setIsSubjectModalOpen(true);
+            }}
+            onDelete={handleDeleteSubject}
+          />
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '2px', marginLeft: '4px' }}>
-                      <button
-                        className="btn-icon"
-                        style={{ padding: '3px', borderRadius: '50%', background: 'none', border: 'none' }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingSubject(sub);
-                          setIsSubjectModalOpen(true);
-                        }}
-                        title="Editar materia"
-                      >
-                        <Edit2 size={12} />
-                      </button>
-                      <button
-                        className="btn-icon delete"
-                        style={{ padding: '3px', borderRadius: '50%', background: 'none', border: 'none' }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteSubject(sub.id);
-                        }}
-                        title="Eliminar materia"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Contenido Completo de la Materia Seleccionada (Ancho Completo) */}
           {activeSubject && subjectDetail ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-                {/* Cabecera sutil de la materia activa */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '2px 4px',
-                    flexWrap: 'wrap',
-                    gap: '10px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span
-                      style={{
-                        width: '12px',
-                        height: '12px',
-                        borderRadius: '50%',
-                        backgroundColor: activeSubject.color,
-                        boxShadow: `0 0 10px ${activeSubject.color}90`,
-                      }}
-                    />
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>{activeSubject.name}</h2>
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                    {subjectDetail.dates.length} {subjectDetail.dates.length === 1 ? 'fecha' : 'fechas'} ·{' '}
-                    {subjectDetail.tasks.length} {subjectDetail.tasks.length === 1 ? 'tarea' : 'tareas'} ·{' '}
-                    {subjectDetail.links.length} {subjectDetail.links.length === 1 ? 'enlace' : 'enlaces'}
-                  </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '2px 4px',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span
+                    style={{
+                      width: '12px',
+                      height: '12px',
+                      borderRadius: '50%',
+                      backgroundColor: activeSubject.color,
+                      boxShadow: `0 0 10px ${activeSubject.color}90`,
+                    }}
+                  />
+                  <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>{activeSubject.name}</h2>
                 </div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                  {subjectDetail.dates.length} {subjectDetail.dates.length === 1 ? 'fecha' : 'fechas'} ·{' '}
+                  {subjectDetail.tasks.length} {subjectDetail.tasks.length === 1 ? 'tarea' : 'tareas'} ·{' '}
+                  {subjectDetail.links.length} {subjectDetail.links.length === 1 ? 'enlace' : 'enlaces'}
+                </div>
+              </div>
 
-                {/* Sección de Notas y Recordatorios de la Materia */}
-                <section
-                  className="dashboard-panel panel-notes"
-                  style={{ borderTop: `3px solid ${activeSubject.color}` }}
-                >
-                  <div className="panel-header" style={{ marginBottom: '14px' }}>
+              <SubjectNotesPanel
+                subject={subjectDetail.subject}
+                onSaveNotes={handleSaveNotes}
+                onError={(msg) => showToast(msg, 'error')}
+              />
+
+              <SubjectLinksPanel
+                links={subjectDetail.links}
+                onAdd={() => {
+                  setEditingLink(null);
+                  setIsLinkModalOpen(true);
+                }}
+                onEdit={(link) => {
+                  setEditingLink(link);
+                  setIsLinkModalOpen(true);
+                }}
+                onDelete={handleDeleteLink}
+              />
+
+              {/* Grid Split Simétrica: Fechas y Tareas de la materia */}
+              <div className="subject-detail-grid">
+                <section className="dashboard-panel panel-dates">
+                  <div className="panel-header">
                     <div className="panel-title-group">
-                      <div
-                        className="panel-icon-badge panel-icon-notes"
-                        style={{
-                          background: `${activeSubject.color}18`,
-                          color: activeSubject.color,
-                          borderColor: `${activeSubject.color}40`,
-                        }}
-                      >
-                        <FileText size={18} />
+                      <div className="panel-icon-badge panel-icon-dates">
+                        <Calendar size={18} />
                       </div>
                       <div>
-                        <h3
-                          className="panel-title"
-                          style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
-                        >
-                          <span>Notas y Recordatorios</span>
-                          {notesSaveStatus === 'saving' && (
-                            <span
-                              style={{
-                                fontSize: '0.74rem',
-                                color: 'var(--text-muted)',
-                                fontWeight: 500,
-                              }}
-                            >
-                              Guardando...
-                            </span>
-                          )}
-                          {notesSaveStatus === 'saved' && (
-                            <span
-                              style={{
-                                fontSize: '0.74rem',
-                                color: 'var(--success)',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontWeight: 600,
-                              }}
-                            >
-                              <Check size={13} /> Guardado
-                            </span>
-                          )}
-                          {notesSaveStatus === 'dirty' && (
-                            <span
-                              style={{
-                                fontSize: '0.74rem',
-                                color: 'var(--warning)',
-                                fontWeight: 500,
-                              }}
-                            >
-                              Escribiendo...
-                            </span>
-                          )}
+                        <h3 className="panel-title">
+                          Fechas
+                          <span className="panel-count">{subjectDetail.dates.length}</span>
                         </h3>
                       </div>
                     </div>
                     <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={insertBullet}
-                      title="Insertar viñeta rápida"
-                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        setEditingDate(null);
+                        setIsDateModalOpen(true);
+                      }}
                     >
-                      <List size={13} style={{ marginRight: 4 }} />
-                      <span>+ Viñeta</span>
+                      <Plus size={14} />
+                      Agregar
                     </button>
                   </div>
 
-                  <div style={{ position: 'relative' }}>
-                    <textarea
-                      className="form-input"
-                      value={notesText}
-                      onChange={(e) => handleNotesChange(e.target.value)}
-                      placeholder="Escribí cosas importantes de esta materia (ej: No hablar fuerte en clase porque el profe se enoja, no llegar tarde, solo se permiten faltar 2 clases...)"
-                      rows={4}
-                      style={{
-                        width: '100%',
-                        minHeight: '100px',
-                        resize: 'vertical',
-                        fontFamily: 'inherit',
-                        fontSize: '0.9rem',
-                        lineHeight: 1.6,
-                        padding: '12px 14px',
-                        borderRadius: 'var(--radius-md)',
-                        background: 'rgba(255, 255, 255, 0.02)',
-                        border: '1px solid var(--border-subtle)',
-                        color: 'var(--text-main)',
-                      }}
-                    />
-                  </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginTop: '8px',
-                      fontSize: '0.74rem',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    <span>💡 Se guarda automáticamente a medida que escribís.</span>
-                    <span>
-                      {notesText.trim()
-                        ? notesText.split('\n').filter(Boolean).length
-                        : 0}{' '}
-                      {notesText.split('\n').filter(Boolean).length === 1
-                        ? 'nota / regla'
-                        : 'notas / reglas'}
-                    </span>
-                  </div>
+                  {subjectDetail.dates.length === 0 ? (
+                    <div className="empty-state" style={{ padding: '24px' }}>
+                      <div className="empty-title">Sin fechas para esta materia</div>
+                    </div>
+                  ) : (
+                    <div className="date-cards-list">
+                      {subjectDetail.dates.map((d) => (
+                        <DateCard
+                          key={d.id}
+                          dateItem={d}
+                          onEdit={(item) => {
+                            setEditingDate(item);
+                            setIsDateModalOpen(true);
+                          }}
+                          onDelete={handleDeleteDate}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </section>
 
-                {/* Sección 1: Enlaces Útiles en su propio panel */}
-                <section className="dashboard-panel panel-links">
+                <section className="dashboard-panel panel-tasks">
                   <div className="panel-header">
                     <div className="panel-title-group">
-                      <div className="panel-icon-badge panel-icon-links">
-                        <Link2 size={18} />
+                      <div className="panel-icon-badge panel-icon-tasks">
+                        <CheckCircle2 size={18} />
                       </div>
                       <div>
                         <h3 className="panel-title">
-                          Enlaces de Interés
-                          <span className="panel-count">{subjectDetail.links.length}</span>
+                          Tareas
+                          <span className="panel-count">{subjectDetail.tasks.length}</span>
                         </h3>
                       </div>
                     </div>
                     <button
                       className="btn btn-secondary btn-sm"
                       onClick={() => {
-                        setEditingLink(null);
-                        setIsLinkModalOpen(true);
+                        setEditingTask(null);
+                        setIsTaskModalOpen(true);
                       }}
                     >
                       <Plus size={14} />
-                      Agregar Enlace
+                      Agregar
                     </button>
                   </div>
 
-                  {subjectDetail.links.length === 0 ? (
+                  {subjectDetail.tasks.length === 0 ? (
                     <div className="empty-state" style={{ padding: '24px' }}>
-                      <div className="empty-title">Sin enlaces guardados</div>
-                      <p className="empty-desc">
-                        Guardá links a Google Drive, carpetas compartidas, campus virtual o apuntes.
-                      </p>
+                      <div className="empty-title">Sin tareas para esta materia</div>
                     </div>
                   ) : (
-                    <div className="links-grid">
-                      {subjectDetail.links.map((link) => (
-                        <div key={link.id} className="link-card">
-                          <a
-                            href={link.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="link-info"
-                            style={{ flex: 1, textDecoration: 'none' }}
-                          >
-                            <div
-                              style={{
-                                width: '36px',
-                                height: '36px',
-                                borderRadius: '8px',
-                                background: 'rgba(99, 102, 241, 0.15)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: 'var(--accent)',
-                                flexShrink: 0,
-                              }}
-                            >
-                              <ExternalLink size={16} />
-                            </div>
-                            <div style={{ overflow: 'hidden' }}>
-                              <div className="link-title">{link.title}</div>
-                              <div className="link-url">{link.url}</div>
-                            </div>
-                          </a>
-
-                          <div style={{ display: 'flex', gap: '4px' }}>
-                            <button
-                              className="btn-icon"
-                              onClick={() => {
-                                setEditingLink(link);
-                                setIsLinkModalOpen(true);
-                              }}
-                              style={{ padding: '6px' }}
-                            >
-                              <Edit2 size={12} />
-                            </button>
-                            <button
-                              className="btn-icon delete"
-                              onClick={() => handleDeleteLink(link.id)}
-                              style={{ padding: '6px' }}
-                            >
-                              <Trash2 size={12} />
-                            </button>
-                          </div>
-                        </div>
+                    <div className="task-list">
+                      {subjectDetail.tasks.map((t) => (
+                        <TaskItem
+                          key={t.id}
+                          task={t}
+                          onToggle={handleToggleTask}
+                          onEdit={(item) => {
+                            setEditingTask(item);
+                            setIsTaskModalOpen(true);
+                          }}
+                          onDelete={handleDeleteTask}
+                        />
                       ))}
                     </div>
                   )}
                 </section>
-
-                {/* Grid Split Simétrica: Fechas de esta materia y Tareas de esta materia */}
-                <div className="subject-detail-grid">
-                  {/* Fechas de la materia en panel dedicado */}
-                  <section className="dashboard-panel panel-dates">
-                    <div className="panel-header">
-                      <div className="panel-title-group">
-                        <div className="panel-icon-badge panel-icon-dates">
-                          <Calendar size={18} />
-                        </div>
-                        <div>
-                          <h3 className="panel-title">
-                            Fechas
-                            <span className="panel-count">{subjectDetail.dates.length}</span>
-                          </h3>
-                        </div>
-                      </div>
-                      <button
-                        className="btn btn-primary btn-sm"
-                        onClick={() => {
-                          setEditingDate(null);
-                          setIsDateModalOpen(true);
-                        }}
-                      >
-                        <Plus size={14} />
-                        Agregar
-                      </button>
-                    </div>
-
-                    {subjectDetail.dates.length === 0 ? (
-                      <div className="empty-state" style={{ padding: '24px' }}>
-                        <div className="empty-title">Sin fechas para esta materia</div>
-                      </div>
-                    ) : (
-                      <div className="date-cards-list">
-                        {subjectDetail.dates.map((d) => (
-                          <DateCard
-                            key={d.id}
-                            dateItem={d}
-                            onEdit={(item) => {
-                              setEditingDate(item);
-                              setIsDateModalOpen(true);
-                            }}
-                            onDelete={handleDeleteDate}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </section>
-
-                  {/* Tareas de la materia en panel dedicado */}
-                  <section className="dashboard-panel panel-tasks">
-                    <div className="panel-header">
-                      <div className="panel-title-group">
-                        <div className="panel-icon-badge panel-icon-tasks">
-                          <CheckCircle2 size={18} />
-                        </div>
-                        <div>
-                          <h3 className="panel-title">
-                            Tareas
-                            <span className="panel-count">{subjectDetail.tasks.length}</span>
-                          </h3>
-                        </div>
-                      </div>
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => {
-                          setEditingTask(null);
-                          setIsTaskModalOpen(true);
-                        }}
-                      >
-                        <Plus size={14} />
-                        Agregar
-                      </button>
-                    </div>
-
-                    {subjectDetail.tasks.length === 0 ? (
-                      <div className="empty-state" style={{ padding: '24px' }}>
-                        <div className="empty-title">Sin tareas para esta materia</div>
-                      </div>
-                    ) : (
-                      <div className="task-list">
-                        {subjectDetail.tasks.map((t) => (
-                          <TaskItem
-                            key={t.id}
-                            task={t}
-                            onToggle={handleToggleTask}
-                            onEdit={(item) => {
-                              setEditingTask(item);
-                              setIsTaskModalOpen(true);
-                            }}
-                            onDelete={handleDeleteTask}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                </div>
               </div>
-            ) : loadingDetail ? (
-              <div className="empty-state">
-                <div className="empty-title">Cargando detalles de la materia...</div>
-              </div>
-            ) : null}
+            </div>
+          ) : loadingDetail ? (
+            <div className="empty-state">
+              <div className="empty-title">Cargando detalles de la materia...</div>
+            </div>
+          ) : null}
         </div>
       )}
 
