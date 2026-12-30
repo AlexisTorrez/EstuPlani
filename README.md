@@ -8,6 +8,29 @@
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
+> **Demo en vivo:** [https://estu-plani.vercel.app/](https://estu-plani.vercel.app/) *(podés probar todas las funciones al instante haciendo clic en **"Probar demo interactiva al instante"**, sin registro ni contraseñas).*
+
+---
+
+## Capturas de Pantalla
+
+### Dashboard — Modo Oscuro
+![Dashboard en Modo Oscuro](docs/screenshots/dashboard-dark.png)
+
+### Materias, Notas con Autoguardado y Enlaces
+![Vista de Materias](docs/screenshots/materias.png)
+
+<details>
+<summary>Ver más capturas (Modo Claro y Vista Mobile)</summary>
+
+#### Dashboard — Modo Claro
+![Dashboard en Modo Claro](docs/screenshots/dashboard-light.png)
+
+#### Vista Mobile (Celular)
+<img src="docs/screenshots/mobile-login.png" alt="Vista Mobile" width="320" />
+
+</details>
+
 ---
 
 ## El Problema y la Solución
