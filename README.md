@@ -1,43 +1,115 @@
 # EstuPlani
 
-Quiero una apliacion web para administrar cosas relacionadas a la universidad, por ejemplo quiero que en la parte principal pueda agregar fechas importanes con una categoria, la categoria tiene mucho que ver con las materias que agrego, por ejemplo puedo tener agregado Matematica y Sociales, y la fecha va a estar asociado a una categoria, y puedo tambier tener una opcion Sin Categoria, por ejemplo quiero agregar una fecha de importante como la de un turno medico, la fecha importante se agrega con un titulo, una descripcion y la fecha del evento, por ejemplo:
-Titulo: 1er Parcial
-Descripcion: Estudiar x e y para el parcial que se realiza a la 7am en paseo colon
-Fecha: 30/09/2026
-Categoria: Matematica
+**Organizador académico full-stack para estudiantes universitarios** — centraliza fechas de exámenes y entregas con cuenta regresiva, tareas pendientes, notas con autoguardado y recursos por materia, con autenticación Google OAuth 2.0 y un **Modo Demo interactivo** sin necesidad de registro.
 
-Con respecto a la fechas importantes, voy a poder agregar, eliminar, modificar, y verlas todas en la pantalla principal, estas fechas se tienen que poder ver por orden cronologico. La idea es que me muestre cuanto falta, en dias, hasta la fecha del evento, una vez que ya paso la fecha que me muestre "Vencido". 
-
-Quiero tener un apartado, como un todo list  tambien, en donde pueda agregar tareas pendientes, estas tareas son mas informales por asi decirlo, por ejemplo si tengo que estudiar para un examen, o si tengo que entregar un trabajo, o si tengo que estudiar para un parcial, etc. Tambien se van a agregar con un titulo, una descripcion, la categoria(como dije anteriormente, esta estara relacionado a una materia, o puede ser Sin Categoria(POR default)) y opcionalmente un fecha, en este caso no me apareceran los dias que falten, sino simplemente la fecha, estas tareas pendientes se van a poder marcar como completadas. Por defecto me muestra solo las tareas pendientes, y cuando marco una como completada, queda marcado como completado.
-Por ejemplo:
-Titulo: limpiar mi pieza
-Descripcion: Limpiar debajo de la cama que esta muy sucio
-Fecha:Sin fecha
-Categoria:Sin Categoria
-
-Otro Ejemplo:
-Titulo: Terminar entregables para el TP1
-Descripcion: Entregar User stories, Diagrama de secuencia, Casos de uso, Diagrama de clase, y Diagrama de estado
-Fecha: 24/09/2026
-Categoria: Gestion de Proyectos
-
-QUiero tener un apartado de Materias, el cual va a estar relacionado a la cantidad de categorias que tengo agregadas, me refiero a que si yo agrego 5 materias, voy a tener 5 categorias, y si agrego 10 materias, voy a tener 10 categorias.
-Cada materia corresponde a una categoria, si agrego Ciencia de Datos, se agrega como nueva categoria Ciencia de Datos.
-Esta seccion de materias, puedo seleccionar una de ellas, y ver todo lo relacionado a esta materia, ya sean fechas importantes o tareas pendientes, ambas cosas relacionadas a esta materia.
-Tambien quiero que en esta seccion asociado a una materia, tener un apartado de links, en el que pueda agregar por ejemplo:\
-Nombre: Drive de documentos
-Enlace: https::....
-Y que cuando clickee en el nombre, me redirija al enlace. Los links estaran relacionados a una categoria.
-
-Quiero que tenga un sistema de usuarios, con google, y si entro con una cuenta de google, que me guarde todo lo relacionado a esta cuenta. Y si entro con otra cuenta que me muestre todo lo relacionado a esa cuenta.
+![Rust](https://img.shields.io/badge/Rust-Axum%20%2B%20SQLx-000000?style=flat-square&logo=rust)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![React](https://img.shields.io/badge/React-18%20%2B%20TypeScript-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 ---
 
-## 🚀 Despliegue en la Nube (100% Gratuito)
+## El Problema y la Solución
 
-Consulta la guía completa paso a paso en [DEPLOYMENT.md](DEPLOYMENT.md) para desplegar:
-- **Frontend** en **Vercel** (CDN global gratuito)
-- **Backend** en **Render.com** (Docker gratuito)
-- **Base de Datos** en **Neon.tech** (PostgreSQL Serverless gratuito sin suspensión)
+Los estudiantes universitarios suelen dispersar su organización entre calendarios genéricos, listas de tareas sueltas, blocs de notas y marcadores del navegador. **EstuPlani** unifica todo ese flujo por materia en una interfaz rápida, responsiva y con modo claro/oscuro:
 
+- **Tablero de Fechas Importantes**: ordenamiento cronológico automático con indicador dinámico de días restantes (`Faltan X días` / `Vencido`) y filtrado por materia o eventos personales (`Sin Categoría`).
+- **Lista de Tareas (To-Do)**: tareas con fecha límite opcional, toggle optimista de estado completado y filtros (`Pendientes`, `Completadas`, `Todas`).
+- **Espacio por Materia**: vista unificada con sus fechas, tareas, **notas de cursada con autoguardado** y **enlaces útiles** validados.
+- **Modo Demo Instantáneo**: permite explorar y editar datos de ejemplo localmente (`localStorage`) con un clic, sin crear cuenta ni configurar OAuth.
+- **Autenticación Multi-usuario**: inicio de sesión con **Google OAuth 2.0** y sesiones stateless mediante **JWT** firmado por el backend.
 
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    User["Estudiante / Navegador"] -->|SPA React + TS| FE["Frontend (Vite / Vercel)"]
+    User -->|Modo Demo Local| LS["localStorage"]
+    FE -->|REST JSON + Bearer JWT| BE["Backend API (Rust + Axum)"]
+    FE -->|Google Identity Services| Google["Google OAuth 2.0"]
+    BE -->|Verifica Token| Google
+    BE -->|SQLx Async Pool| DB[("PostgreSQL 16 / Neon")]
+```
+
+### Decisiones Técnicas Destacadas
+- **Backend en Rust (`Axum` + `Tokio` + `SQLx`)**: bajo consumo de memoria, concurrencia asíncrona sin pausas de Garbage Collector y migraciones SQL automáticas al iniciar.
+- **Seguridad Aplicada**:
+  - Validación estricta del claim `aud` / `azp` en tokens de Google OAuth para evitar ataques de sustitución de tokens.
+  - Sanitización de URLs en enlaces (solo esquemas `http://` y `https://`, bloqueando `javascript:`, `data:` y `vbscript:`).
+  - Cabeceras HTTP de seguridad (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`).
+  - Límite de tamaño de payload (`256 KB`) y validación obligatoria de `JWT_SECRET` en producción.
+- **Frontend en React + TypeScript**: diseño modular con variables CSS (tema claro/oscuro persistente), actualizaciones optimistas en tareas y capa de API desacoplada con soporte transparente para Modo Demo.
+
+---
+
+## Estructura del Repositorio
+
+```text
+EstuPlani/
+├── backend/                # API REST en Rust (Axum, SQLx, JWT, Google OAuth)
+│   ├── migrations/         # Esquema inicial PostgreSQL e índices
+│   └── src/
+│       ├── auth/           # Verificación Google OAuth, JWT y middleware AuthUser
+│       ├── models/         # DTOs y modelos de dominio
+│       └── routes/         # Endpoints /api/auth, /subjects, /dates, /tasks, /links
+├── frontend/               # SPA en React + TypeScript + Vite
+│   └── src/
+│       ├── api/            # Cliente HTTP y almacenamiento local para Modo Demo
+│       ├── components/     # Navbar, modales, tarjetas de fechas y tareas
+│       ├── context/        # AuthContext y ThemeContext
+│       └── pages/          # LoginPage, Dashboard y SubjectsPage
+├── docker-compose.yml      # PostgreSQL 16 local para desarrollo
+├── Dockerfile              # Imagen multi-stage del backend para producción
+├── DEPLOYMENT.md           # Guía de despliegue gratuito (Vercel + Render + Neon)
+└── PLAN.md                 # Plan de arquitectura y modelo relacional
+```
+
+---
+
+## Cómo Ejecutar en Local
+
+### Requisitos previos
+- [Docker](https://www.docker.com/) (para PostgreSQL)
+- [Rust / Cargo](https://rustup.rs/) (1.80+)
+- [Node.js](https://nodejs.org/) (18+)
+
+### 1. Levantar la base de datos
+```bash
+docker compose up -d
+```
+Esto inicia PostgreSQL 16 en el puerto `5433` (`estuplanidb`).
+
+### 2. Iniciar el Backend (Rust)
+```bash
+cd backend
+cp .env.example .env
+# Ajusta DATABASE_URL a: postgres://estuplani:estuplani_password@localhost:5433/estuplanidb
+# y ENVIRONMENT=development si corres en local
+cargo run
+```
+El servidor quedará escuchando en `http://localhost:3001` y ejecutará `migrations/0001_init.sql` automáticamente.
+
+### 3. Iniciar el Frontend (React + Vite)
+```bash
+cd frontend
+cp .env.example .env
+# En desarrollo local deja VITE_API_URL vacío para usar el proxy /api de Vite
+npm install
+npm run dev
+```
+Abrí `http://localhost:5173`. Podés usar el botón de **Modo Demo** inmediatamente sin configurar credenciales de Google.
+
+---
+
+## Despliegue en Producción
+
+Consulta la guía paso a paso en [DEPLOYMENT.md](DEPLOYMENT.md) para desplegar el stack completo en la nube con costo $0 (**Vercel** + **Render** + **Neon**).
+
+---
+
+## Licencia
+
+Este proyecto está bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE) para más detalles.

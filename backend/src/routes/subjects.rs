@@ -80,7 +80,10 @@ async fn get_subject_detail(
     .bind(user.id)
     .fetch_all(&state.db)
     .await
-    .unwrap_or_default();
+    .map_err(|e| {
+        tracing::error!("Error cargando fechas de materia: {:?}", e);
+        (StatusCode::INTERNAL_SERVER_ERROR, "Error al cargar fechas de la materia".to_string())
+    })?;
 
     // Tareas de esta materia
     let tasks = sqlx::query_as::<_, TaskWithSubject>(
@@ -99,7 +102,10 @@ async fn get_subject_detail(
     .bind(user.id)
     .fetch_all(&state.db)
     .await
-    .unwrap_or_default();
+    .map_err(|e| {
+        tracing::error!("Error cargando tareas de materia: {:?}", e);
+        (StatusCode::INTERNAL_SERVER_ERROR, "Error al cargar tareas de la materia".to_string())
+    })?;
 
     // Links de esta materia
     let links = sqlx::query_as::<_, Link>(
@@ -109,7 +115,10 @@ async fn get_subject_detail(
     .bind(user.id)
     .fetch_all(&state.db)
     .await
-    .unwrap_or_default();
+    .map_err(|e| {
+        tracing::error!("Error cargando enlaces de materia: {:?}", e);
+        (StatusCode::INTERNAL_SERVER_ERROR, "Error al cargar enlaces de la materia".to_string())
+    })?;
 
     Ok(Json(SubjectDetailResponse {
         subject,
@@ -128,6 +137,7 @@ async fn create_subject(
     if name.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "El nombre de la materia no puede estar vacío".to_string()));
     }
+    crate::routes::validate_max_len("nombre", name, 150)?;
 
     let color = payload.color.unwrap_or_else(|| "#6366f1".to_string());
     let notes = payload.notes.unwrap_or_default();

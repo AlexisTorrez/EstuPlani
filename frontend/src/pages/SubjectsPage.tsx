@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { useToast } from '../context/ToastContext';
 import { Subject, SubjectDetailResponse, ImportantDate, Task, Link } from '../types';
 import { DateCard } from '../components/DateCard';
 import { TaskItem } from '../components/TaskItem';
@@ -7,6 +8,7 @@ import { SubjectModal } from '../components/SubjectModal';
 import { DateModal } from '../components/DateModal';
 import { TaskModal } from '../components/TaskModal';
 import { LinkModal } from '../components/LinkModal';
+import { ConfirmModal } from '../components/ConfirmModal';
 import {
   BookOpen,
   Calendar,
@@ -22,6 +24,7 @@ import {
 } from 'lucide-react';
 
 export const SubjectsPage: React.FC = () => {
+  const { showToast } = useToast();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [subjectDetail, setSubjectDetail] = useState<SubjectDetailResponse | null>(null);
@@ -45,6 +48,11 @@ export const SubjectsPage: React.FC = () => {
 
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [editingLink, setEditingLink] = useState<Link | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   const loadSubjects = async () => {
     try {
@@ -56,6 +64,7 @@ export const SubjectsPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Error cargando materias:', err);
+      showToast('No se pudieron cargar las materias', 'error');
     } finally {
       setLoading(false);
     }
@@ -72,6 +81,7 @@ export const SubjectsPage: React.FC = () => {
       setSubjectDetail(detail);
     } catch (err) {
       console.error('Error cargando detalle de materia:', err);
+      showToast('No se pudo cargar el detalle de la materia', 'error');
     } finally {
       setLoadingDetail(false);
     }
@@ -112,6 +122,7 @@ export const SubjectsPage: React.FC = () => {
         );
       } catch (err) {
         console.error('Error al guardar notas:', err);
+        showToast('No se pudieron guardar las notas', 'error');
       }
     }, 600);
   };
@@ -138,16 +149,23 @@ export const SubjectsPage: React.FC = () => {
     if (selectedSubjectId) await loadDetail(selectedSubjectId);
   };
 
-  const handleDeleteSubject = async (id: string) => {
-    if (
-      window.confirm(
-        '¿Seguro que deseas eliminar esta materia? Sus enlaces se borrarán y sus fechas/tareas pasarán a "Sin Categoría".'
-      )
-    ) {
-      await api.deleteSubject(id);
-      setSelectedSubjectId(null);
-      await loadSubjects();
-    }
+  const handleDeleteSubject = (id: string) => {
+    setConfirmState({
+      title: 'Eliminar materia',
+      message:
+        '¿Seguro que deseas eliminar esta materia? Sus enlaces se borrarán y sus fechas/tareas pasarán a "Sin Categoría".',
+      onConfirm: async () => {
+        try {
+          await api.deleteSubject(id);
+          setSelectedSubjectId(null);
+          await loadSubjects();
+          showToast('Materia eliminada', 'info');
+        } catch (err) {
+          console.error('Error eliminando materia:', err);
+          showToast('No se pudo eliminar la materia', 'error');
+        }
+      },
+    });
   };
 
   // Handlers Fechas en Materia
@@ -165,11 +183,21 @@ export const SubjectsPage: React.FC = () => {
     await loadDetail(selectedSubjectId);
   };
 
-  const handleDeleteDate = async (id: string) => {
-    if (window.confirm('¿Eliminar esta fecha?')) {
-      await api.deleteDate(id);
-      if (selectedSubjectId) await loadDetail(selectedSubjectId);
-    }
+  const handleDeleteDate = (id: string) => {
+    setConfirmState({
+      title: 'Eliminar fecha',
+      message: '¿Seguro que deseas eliminar esta fecha importante?',
+      onConfirm: async () => {
+        try {
+          await api.deleteDate(id);
+          if (selectedSubjectId) await loadDetail(selectedSubjectId);
+          showToast('Fecha eliminada', 'info');
+        } catch (err) {
+          console.error('Error eliminando fecha:', err);
+          showToast('No se pudo eliminar la fecha', 'error');
+        }
+      },
+    });
   };
 
   // Handlers Tareas en Materia
@@ -192,11 +220,21 @@ export const SubjectsPage: React.FC = () => {
     if (selectedSubjectId) await loadDetail(selectedSubjectId);
   };
 
-  const handleDeleteTask = async (id: string) => {
-    if (window.confirm('¿Eliminar esta tarea?')) {
-      await api.deleteTask(id);
-      if (selectedSubjectId) await loadDetail(selectedSubjectId);
-    }
+  const handleDeleteTask = (id: string) => {
+    setConfirmState({
+      title: 'Eliminar tarea',
+      message: '¿Seguro que deseas eliminar esta tarea?',
+      onConfirm: async () => {
+        try {
+          await api.deleteTask(id);
+          if (selectedSubjectId) await loadDetail(selectedSubjectId);
+          showToast('Tarea eliminada', 'info');
+        } catch (err) {
+          console.error('Error eliminando tarea:', err);
+          showToast('No se pudo eliminar la tarea', 'error');
+        }
+      },
+    });
   };
 
   // Handlers Links en Materia
@@ -210,11 +248,21 @@ export const SubjectsPage: React.FC = () => {
     await loadDetail(selectedSubjectId);
   };
 
-  const handleDeleteLink = async (id: string) => {
-    if (window.confirm('¿Eliminar este enlace?')) {
-      await api.deleteLink(id);
-      if (selectedSubjectId) await loadDetail(selectedSubjectId);
-    }
+  const handleDeleteLink = (id: string) => {
+    setConfirmState({
+      title: 'Eliminar enlace',
+      message: '¿Seguro que deseas eliminar este enlace de la materia?',
+      onConfirm: async () => {
+        try {
+          await api.deleteLink(id);
+          if (selectedSubjectId) await loadDetail(selectedSubjectId);
+          showToast('Enlace eliminado', 'info');
+        } catch (err) {
+          console.error('Error eliminando enlace:', err);
+          showToast('No se pudo eliminar el enlace', 'error');
+        }
+      },
+    });
   };
 
   const activeSubject = subjects.find((s) => s.id === selectedSubjectId);
@@ -747,6 +795,16 @@ export const SubjectsPage: React.FC = () => {
           subjectName={activeSubject.name}
         />
       )}
+
+      <ConfirmModal
+        isOpen={!!confirmState}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        onConfirm={async () => {
+          if (confirmState) await confirmState.onConfirm();
+        }}
+        onClose={() => setConfirmState(null)}
+      />
     </div>
   );
 };

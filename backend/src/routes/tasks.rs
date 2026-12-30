@@ -97,20 +97,10 @@ async fn create_task(
     if title.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "El título no puede estar vacío".to_string()));
     }
+    crate::routes::validate_max_len("título", title, 255)?;
 
     if let Some(sub_id) = payload.subject_id {
-        let exists = sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT 1 FROM subjects WHERE id = $1 AND user_id = $2)",
-        )
-        .bind(sub_id)
-        .bind(user.id)
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(false);
-
-        if !exists {
-            return Err((StatusCode::BAD_REQUEST, "La materia seleccionada no existe".to_string()));
-        }
+        crate::routes::verify_subject_ownership(&state.db, sub_id, user.id).await?;
     }
 
     let description = payload.description.unwrap_or_default();
@@ -152,18 +142,7 @@ async fn update_task(
     Json(payload): Json<UpdateTaskDto>,
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
     if let Some(Some(sub_id)) = payload.subject_id {
-        let exists = sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT 1 FROM subjects WHERE id = $1 AND user_id = $2)",
-        )
-        .bind(sub_id)
-        .bind(user.id)
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(false);
-
-        if !exists {
-            return Err((StatusCode::BAD_REQUEST, "La materia seleccionada no existe".to_string()));
-        }
+        crate::routes::verify_subject_ownership(&state.db, sub_id, user.id).await?;
     }
 
     let current = sqlx::query_as::<_, crate::models::task::Task>(

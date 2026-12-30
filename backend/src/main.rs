@@ -20,6 +20,17 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{config::Config, state::AppState};
 
+/// Enmascara credenciales (usuario y contraseña) en la URL de conexión antes de loguearla.
+fn mask_database_url(url: &str) -> String {
+    match url.split_once("://") {
+        Some((scheme, rest)) => match rest.split_once('@') {
+            Some((_, host_and_path)) => format!("{}://***@{}", scheme, host_and_path),
+            None => url.to_string(),
+        },
+        None => "***".to_string(),
+    }
+}
+
 /// Middleware de cabeceras de seguridad HTTP
 async fn set_security_headers(req: Request, next: Next) -> Response {
     let mut response = next.run(req).await;
@@ -52,7 +63,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let config = Config::from_env();
 
-    tracing::info!("Conectando a PostgreSQL en: {}", config.database_url);
+    tracing::info!("Conectando a PostgreSQL en: {}", mask_database_url(&config.database_url));
 
     // Pool de conexiones asíncrono de alto rendimiento
     let db = PgPoolOptions::new()
@@ -127,4 +138,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     axum::serve(listener, app).await?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mask_database_url;
+
+    #[test]
+    fn masks_credentials_in_postgres_url() {
+        let url = "postgres://estuplani:super_secret_pass@localhost:5433/estuplanidb";
+        assert_eq!(
+            mask_database_url(url),
+            "postgres://***@localhost:5433/estuplanidb"
+        );
+    }
+
+    #[test]
+    fn preserves_url_without_credentials() {
+        let url = "postgres://localhost:5433/estuplanidb";
+        assert_eq!(mask_database_url(url), url);
+    }
+
+    #[test]
+    fn masks_unrecognized_format() {
+        assert_eq!(mask_database_url("invalid-connection-string"), "***");
+    }
 }

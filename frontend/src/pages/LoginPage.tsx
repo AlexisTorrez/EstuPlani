@@ -125,7 +125,7 @@ export const LoginPage: React.FC = () => {
             EstuPlani
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px' }}>
-            Planificador Universitario de Alto Rendimiento
+            Organizá tus parciales, entregas y apuntes en un solo lugar
           </p>
         </div>
 
@@ -212,7 +212,7 @@ export const LoginPage: React.FC = () => {
             }}
           >
             <Zap size={15} color="#ec4899" />
-            <span>Motor en Rust & PostgreSQL</span>
+            <span>Notas con autoguardado</span>
           </div>
         </div>
 
@@ -337,7 +337,7 @@ export const LoginPage: React.FC = () => {
             }}
           >
             <Sparkles size={16} color="#f59e0b" />
-            <span>Probar con Cuenta Demo (Modo Local)</span>
+            <span>Probar demo interactiva al instante</span>
           </div>
           <span
             style={{
@@ -347,7 +347,7 @@ export const LoginPage: React.FC = () => {
               lineHeight: 1.4,
             }}
           >
-            Sin iniciar sesión. Los datos se guardan sólo en este navegador y no tocan la base de datos.
+            Sin registro ni contraseñas. Explorá materias, fechas y notas de ejemplo en segundos.
           </span>
         </button>
       </div>

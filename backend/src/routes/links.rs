@@ -38,6 +38,7 @@ async fn create_link(
     if title.is_empty() || url.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "Título y URL son obligatorios".to_string()));
     }
+    crate::routes::validate_max_len("título", title, 255)?;
 
     if !is_valid_http_url(url) {
         return Err((
@@ -47,18 +48,7 @@ async fn create_link(
     }
 
     // Verify subject ownership
-    let exists = sqlx::query_scalar::<_, bool>(
-        "SELECT EXISTS(SELECT 1 FROM subjects WHERE id = $1 AND user_id = $2)",
-    )
-    .bind(payload.subject_id)
-    .bind(user.id)
-    .fetch_one(&state.db)
-    .await
-    .unwrap_or(false);
-
-    if !exists {
-        return Err((StatusCode::BAD_REQUEST, "La materia seleccionada no existe".to_string()));
-    }
+    crate::routes::verify_subject_ownership(&state.db, payload.subject_id, user.id).await?;
 
     let link = sqlx::query_as::<_, Link>(
         r#"
@@ -142,4 +132,26 @@ async fn delete_link(
     }
 
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_valid_http_url;
+
+    #[test]
+    fn accepts_http_and_https_urls() {
+        assert!(is_valid_http_url("https://drive.google.com/drive/folders/123"));
+        assert!(is_valid_http_url("http://campus.fi.uba.ar/curso"));
+        assert!(is_valid_http_url("HTTPS://EXAMPLE.COM/path"));
+    }
+
+    #[test]
+    fn rejects_dangerous_or_relative_urls() {
+        assert!(!is_valid_http_url("javascript:alert(1)"));
+        assert!(!is_valid_http_url("data:text/html,<script>alert(1)</script>"));
+        assert!(!is_valid_http_url("vbscript:msgbox(1)"));
+        assert!(!is_valid_http_url("https://example.com/?q=javascript:alert(1)"));
+        assert!(!is_valid_http_url("/relative/path"));
+        assert!(!is_valid_http_url(""));
+    }
 }

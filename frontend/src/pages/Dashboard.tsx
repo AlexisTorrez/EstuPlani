@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { useToast } from '../context/ToastContext';
 import { ImportantDate, Subject, Task } from '../types';
 import { DateCard } from '../components/DateCard';
 import { TaskItem } from '../components/TaskItem';
 import { DateModal } from '../components/DateModal';
 import { TaskModal } from '../components/TaskModal';
 import { SubjectModal } from '../components/SubjectModal';
+import { ConfirmModal } from '../components/ConfirmModal';
 import {
   Calendar,
   CheckCircle2,
@@ -18,6 +20,7 @@ interface Props {
 }
 
 export const Dashboard: React.FC<Props> = ({ onMetricsUpdate }) => {
+  const { showToast } = useToast();
   const [dates, setDates] = useState<ImportantDate[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -35,6 +38,11 @@ export const Dashboard: React.FC<Props> = ({ onMetricsUpdate }) => {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const [isSubjectModalOpen, setIsSubjectModalOpen] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   const loadData = async () => {
     try {
@@ -49,6 +57,7 @@ export const Dashboard: React.FC<Props> = ({ onMetricsUpdate }) => {
       setSubjects(subjectsData);
     } catch (err) {
       console.error('Error cargando datos del dashboard:', err);
+      showToast('No se pudieron cargar tus datos. Intentá recargar.', 'error');
     } finally {
       setLoading(false);
     }
@@ -73,11 +82,21 @@ export const Dashboard: React.FC<Props> = ({ onMetricsUpdate }) => {
     await loadData();
   };
 
-  const handleDeleteDate = async (id: string) => {
-    if (window.confirm('¿Seguro que deseas eliminar esta fecha importante?')) {
-      await api.deleteDate(id);
-      setDates((prev) => prev.filter((d) => d.id !== id));
-    }
+  const handleDeleteDate = (id: string) => {
+    setConfirmState({
+      title: 'Eliminar fecha importante',
+      message: '¿Seguro que deseas eliminar esta fecha importante? Esta acción no se puede deshacer.',
+      onConfirm: async () => {
+        try {
+          await api.deleteDate(id);
+          setDates((prev) => prev.filter((d) => d.id !== id));
+          showToast('Fecha eliminada', 'info');
+        } catch (err) {
+          console.error('Error eliminando fecha:', err);
+          showToast('No se pudo eliminar la fecha', 'error');
+        }
+      },
+    });
   };
 
   // Handlers para Tareas
@@ -104,15 +123,26 @@ export const Dashboard: React.FC<Props> = ({ onMetricsUpdate }) => {
       await api.toggleTask(id, isCompleted);
     } catch (err) {
       console.error('Error al actualizar tarea:', err);
+      showToast('Error al actualizar el estado de la tarea', 'error');
       await loadData();
     }
   };
 
-  const handleDeleteTask = async (id: string) => {
-    if (window.confirm('¿Seguro que deseas eliminar esta tarea?')) {
-      await api.deleteTask(id);
-      setTasks((prev) => prev.filter((t) => t.id !== id));
-    }
+  const handleDeleteTask = (id: string) => {
+    setConfirmState({
+      title: 'Eliminar tarea',
+      message: '¿Seguro que deseas eliminar esta tarea pendiente?',
+      onConfirm: async () => {
+        try {
+          await api.deleteTask(id);
+          setTasks((prev) => prev.filter((t) => t.id !== id));
+          showToast('Tarea eliminada', 'info');
+        } catch (err) {
+          console.error('Error eliminando tarea:', err);
+          showToast('No se pudo eliminar la tarea', 'error');
+        }
+      },
+    });
   };
 
   // Filtrado de fechas
@@ -293,6 +323,59 @@ export const Dashboard: React.FC<Props> = ({ onMetricsUpdate }) => {
             </button>
           </div>
 
+          {/* Progreso de tareas (refuerzo positivo) */}
+          {tasks.length > 0 && (() => {
+            const completedCount = tasks.filter((t) => t.is_completed).length;
+            const pct = Math.round((completedCount / tasks.length) * 100);
+            return (
+              <div
+                style={{
+                  marginBottom: '12px',
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  background: 'rgba(16, 185, 129, 0.06)',
+                  border: '1px solid rgba(16, 185, 129, 0.16)',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: '0.76rem',
+                    fontWeight: 600,
+                    color: 'var(--text-secondary)',
+                    marginBottom: '6px',
+                  }}
+                >
+                  <span>
+                    {pct === 100
+                      ? '¡Excelente! Completaste todas tus tareas'
+                      : `${completedCount} de ${tasks.length} tareas completadas`}
+                  </span>
+                  <span style={{ color: '#10b981' }}>{pct}%</span>
+                </div>
+                <div
+                  style={{
+                    height: '6px',
+                    borderRadius: '999px',
+                    background: 'rgba(255, 255, 255, 0.08)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${pct}%`,
+                      height: '100%',
+                      background: 'linear-gradient(90deg, #10b981, #34d399)',
+                      borderRadius: '999px',
+                      transition: 'width 0.3s ease',
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Filtros de estado para tareas */}
           <div className="filter-bar" style={{ marginBottom: '14px' }}>
             <button
@@ -392,6 +475,16 @@ export const Dashboard: React.FC<Props> = ({ onMetricsUpdate }) => {
           await api.createSubject(name, color);
           await loadData();
         }}
+      />
+
+      <ConfirmModal
+        isOpen={!!confirmState}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        onConfirm={async () => {
+          if (confirmState) await confirmState.onConfirm();
+        }}
+        onClose={() => setConfirmState(null)}
       />
     </div>
   );
