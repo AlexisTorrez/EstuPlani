@@ -139,6 +139,11 @@ async fn get_subject_detail(
     }))
 }
 
+fn is_valid_hex_color(color: &str) -> bool {
+    let bytes = color.as_bytes();
+    bytes.len() == 7 && bytes[0] == b'#' && bytes[1..].iter().all(|b| b.is_ascii_hexdigit())
+}
+
 async fn create_subject(
     AuthUser(user): AuthUser,
     State(state): State<AppState>,
@@ -154,6 +159,12 @@ async fn create_subject(
     crate::routes::validate_max_len("nombre", name, 150)?;
 
     let color = payload.color.unwrap_or_else(|| "#6366f1".to_string());
+    if !is_valid_hex_color(&color) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "El color debe tener formato hexadecimal válido (#RRGGBB)".to_string(),
+        ));
+    }
     let notes = payload.notes.unwrap_or_default();
 
     let subject = sqlx::query_as::<_, Subject>(
@@ -191,6 +202,20 @@ async fn update_subject(
     State(state): State<AppState>,
     Json(payload): Json<UpdateSubjectDto>,
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
+    if let Some(ref name) = payload.name {
+        let trimmed = name.trim();
+        if !trimmed.is_empty() {
+            crate::routes::validate_max_len("nombre", trimmed, 150)?;
+        }
+    }
+    if let Some(ref color) = payload.color {
+        if !is_valid_hex_color(color) {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                "El color debe tener formato hexadecimal válido (#RRGGBB)".to_string(),
+            ));
+        }
+    }
     let subject = sqlx::query_as::<_, Subject>(
         r#"
         UPDATE subjects
@@ -244,4 +269,24 @@ async fn delete_subject(
     }
 
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_valid_hex_color;
+
+    #[test]
+    fn accepts_valid_hex_colors() {
+        assert!(is_valid_hex_color("#6366f1"));
+        assert!(is_valid_hex_color("#AABBCC"));
+    }
+
+    #[test]
+    fn rejects_invalid_or_css_injection_colors() {
+        assert!(!is_valid_hex_color(
+            "red; background: url(javascript:alert(1))"
+        ));
+        assert!(!is_valid_hex_color("#fff"));
+        assert!(!is_valid_hex_color("6366f1"));
+    }
 }

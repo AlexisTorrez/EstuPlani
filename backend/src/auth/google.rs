@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::time::Duration;
 
 #[derive(Debug, Deserialize)]
 pub struct GoogleTokenInfo {
@@ -33,16 +34,21 @@ pub async fn verify_google_credentials(
     payload: &GoogleAuthRequest,
     expected_client_id: &str,
 ) -> Result<GoogleTokenInfo, String> {
-    let client = reqwest::Client::new();
+    if expected_client_id.trim().is_empty() {
+        return Err("GOOGLE_CLIENT_ID no está configurado en el servidor".to_string());
+    }
+
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(3))
+        .timeout(Duration::from_secs(8))
+        .build()
+        .map_err(|e| format!("Error inicializando cliente HTTP: {}", e))?;
 
     // 1. Flujo con Access Token (generado por botón nativo first-party)
     if let Some(access_token) = &payload.access_token {
-        let tokeninfo_url = format!(
-            "https://oauth2.googleapis.com/tokeninfo?access_token={}",
-            access_token
-        );
         let resp = client
-            .get(&tokeninfo_url)
+            .get("https://oauth2.googleapis.com/tokeninfo")
+            .query(&[("access_token", access_token.as_str())])
             .send()
             .await
             .map_err(|e| format!("Fallo al conectar con Google OAuth: {}", e))?;
@@ -101,12 +107,9 @@ pub async fn verify_google_credentials(
 
     // 2. Flujo tradicional con ID Token (JWT)
     if let Some(id_token) = &payload.id_token {
-        let url = format!(
-            "https://oauth2.googleapis.com/tokeninfo?id_token={}",
-            id_token
-        );
         let response = client
-            .get(&url)
+            .get("https://oauth2.googleapis.com/tokeninfo")
+            .query(&[("id_token", id_token.as_str())])
             .send()
             .await
             .map_err(|e| format!("Fallo al conectar con Google OAuth: {}", e))?;

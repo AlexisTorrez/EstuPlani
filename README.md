@@ -35,6 +35,11 @@ flowchart LR
 ```
 
 ### Decisiones Técnicas Destacadas
+> Documentadas formalmente en [`docs/adr/`](docs/adr/):
+> - [ADR-0001: Rust + Axum + SQLx para el Backend REST](docs/adr/0001-rust-axum-sqlx-backend.md)
+> - [ADR-0002: Google OAuth 2.0 + JWT Stateless](docs/adr/0002-google-oauth-and-stateless-jwt.md)
+> - [ADR-0003: Modo Demo interactivo en localStorage](docs/adr/0003-localstorage-demo-mode.md)
+
 - **Backend en Rust (`Axum` + `Tokio` + `SQLx`)**: bajo consumo de memoria, concurrencia asíncrona sin pausas de Garbage Collector y migraciones SQL automáticas al iniciar.
 - **Seguridad Aplicada**:
   - Validación estricta del claim `aud` / `azp` en tokens de Google OAuth para evitar ataques de sustitución de tokens.
