@@ -52,8 +52,19 @@ async fn set_security_headers(req: Request, next: Next) -> Response {
     response
 }
 
-/// Health check real que verifica conectividad con PostgreSQL
-async fn health_check(State(state): State<AppState>) -> impl IntoResponse {
+/// Liveness check liviano en memoria (para Render / UptimeRobot)
+async fn health_check() -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        Json(json!({
+            "status": "ok",
+            "service": "EstuPlani API (Rust Axum)"
+        })),
+    )
+}
+
+/// Readiness check real que verifica conectividad con PostgreSQL
+async fn health_check_db(State(state): State<AppState>) -> impl IntoResponse {
     match sqlx::query_scalar::<_, i32>("SELECT 1")
         .fetch_one(&state.db)
         .await
@@ -126,11 +137,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         mask_database_url(&config.database_url)
     );
 
-    // Pool de conexiones asíncrono ajustado para entornos serverless/free-tier
+    // Pool de conexiones asíncrono ajustado para Neon Serverless (-pooler)
     let db = PgPoolOptions::new()
         .max_connections(15)
-        .min_connections(2)
-        .acquire_timeout(Duration::from_secs(5))
+        .min_connections(0)
+        .acquire_timeout(Duration::from_secs(10))
         .idle_timeout(Duration::from_secs(300))
         .max_lifetime(Duration::from_secs(1800))
         .connect(&config.database_url)
@@ -186,6 +197,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Rutas de la API
     let api_routes = Router::new()
         .route("/health", get(health_check))
+        .route("/health/db", get(health_check_db))
         .nest("/auth", routes::auth::router())
         .nest("/subjects", routes::subjects::router())
         .nest("/dates", routes::dates::router())
